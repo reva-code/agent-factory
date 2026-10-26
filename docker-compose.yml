@@ -1,0 +1,27 @@
+services:
+  backend:
+    build: ./backend
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      AF_DATABASE_URL: sqlite+aiosqlite:////app/data/agent_factory.db
+      AF_CORS_ORIGINS: '["http://localhost:8080"]'
+      # The LiteLLM Proxy runs on the host (litellm-proxy/start.sh) and listens on 127.0.0.1 only, which the
+      # container can't reach, so the containerized backend calls models directly.
+      AF_LITELLM_PROXY_URL: ""
+    volumes:
+      - af-data:/app/data
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  af-data:

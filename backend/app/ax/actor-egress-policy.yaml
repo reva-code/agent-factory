@@ -1,0 +1,9 @@
+# Default-deny egress for Agent Factory actors (AX mode): only the Claude API and GitHub.
+# TLS passes through unmodified; nothing is intercepted.
+rules:
+- tlsPassthrough:
+    hostnames: ["github.com", "*.github.com"]
+    ports: {numbers: [443]}
+- tlsPassthrough:
+    hostnames: ["api.anthropic.com"]
+    ports: {numbers: [443]}

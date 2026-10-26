@@ -1,0 +1,37 @@
+[project]
+name = "agent-factory-backend"
+version = "0.1.0"
+description = "Agent Factory backend: skill/agent repositories, Super Agent orchestrator, multi-agent runtime"
+authors = [
+    { name = "reva", email = "revaarya.work@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "a2a-sdk>=1.1.0,<2.0",
+    "aiosqlite>=0.22.1",
+    "fastapi>=0.143.1",
+    "fastembed>=0.9.0",
+    "httpx>=0.28.1",
+    "litellm[proxy]>=1.105.1",
+    "numpy>=2.5.4",
+    "pandas>=3.0.6",
+    "prisma==0.15.0",
+    "pydantic-settings>=2.16.0",
+    "sqlalchemy[asyncio]>=2",
+    "sse-starlette>=3.5.0",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

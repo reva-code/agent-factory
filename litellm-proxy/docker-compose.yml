@@ -1,0 +1,21 @@
+# Postgres for the LiteLLM Proxy (its Admin UI, agent registry and request logs need a database).
+# The proxy itself runs natively (./start.sh) so it can use the Claude Code CLI and your Claude login.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: litellm
+      POSTGRES_DB: litellm
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - litellm-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  litellm-db:
