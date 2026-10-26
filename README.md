@@ -117,6 +117,19 @@ Agent Factory backend ──HTTP via atenet router (ate-target-actor: default/<a
 
 Verified on the local cluster (2026-10-24): "Write a two-line poem about the sea" ran with the Super Agent in `af-super-agent` on kind-worker2 choosing the Poet (score 0.93), whose actor started on kind-worker. Both were suspended after 30 s idle. A second request woke the Super Agent in ~2 s and the Poet in ~5 s (on the other node).
 
+### Observability: Langfuse (self-hosted)
+Every task becomes **one Langfuse trace**: the request and final answer, the content guards, the Super Agent's analysis, each reuse/create decision (with scores), the plan, each agent's step (instruction, output, tokens, cost) with its tool calls and AX sandbox wake/idle events, and **every model call as a generation with the full prompt and answer**. In AX mode the Super Agent's calls (made in its sandbox) are included too.
+
+```bash
+observability/langfuse/start.sh        # Langfuse v4 on http://localhost:3100 (first run generates all secrets)
+cat ~/.ax-demo-secrets/langfuse-login  # UI login
+```
+
+* **Setup.** `start.sh` runs Langfuse's official self-hosting stack (web, worker, Postgres, ClickHouse, Redis, MinIO) with only the UI published on `127.0.0.1:3100`, memory limits per container, telemetry off, and a pre-created project. It writes the project keys to `~/.ax-demo-secrets/langfuse.env`, which the backend reads (`AF_LANGFUSE_ENV_FILE`, or set `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_HOST`). Without keys, tracing is off.
+* **How.** `app/observability/langfuse_tracer.py` listens to the task event stream and the model gateway through a queue, so tracing never slows or breaks a task; Langfuse errors are logged and ignored.
+* **Links.** `GET /api/tasks/{id}/trace` returns the trace URL; Backstage's task view links to it.
+* **Note.** Langfuse v4 serves the newer API only (`/api/public/v2/observations`, filter by `traceId`); the old `/api/public/traces` endpoints return 404.
+
 ### A2A: agents callable by other agents and tools
 Every agent is an **A2A (Agent2Agent protocol 0.3) server** (`backend/app/api/a2a.py`):
 

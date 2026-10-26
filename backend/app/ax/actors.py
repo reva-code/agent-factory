@@ -276,6 +276,11 @@ class AXGateway(LLMGateway):
             raise LLMError(f"Super Agent actor: {data.get('error') or data['status']}")
         res = data["result"]
         u = Usage(**res["usage"])
+        from app.observability.langfuse_tracer import tracer
+
+        tracer.on_generation(task_id=self.run.task_id, name=purpose, model=actor_model(model, model), messages=messages,
+                             output=res["content"], tokens_in=u.tokens_in, tokens_out=u.tokens_out,
+                             cost_usd=u.cost_usd)  # fmt: skip
         return LLMResponse(content=res["content"], tool_calls=[], message={"role": "assistant", "content": res["content"]},
                            usage=u, model=model)  # fmt: skip
 

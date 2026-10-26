@@ -9,6 +9,7 @@ from app.db import utcnow
 from app.llm.gateway import LLMGateway, Usage, get_gateway
 from app.models import Task, TaskStep
 from app.runtime.bus import BusMessage, MessageBus, get_bus
+from app.observability.langfuse_tracer import current_task_id
 from app.runtime.events import hub
 from app.runtime.guardrails import Budget
 from app.schemas import RuntimeSettings
@@ -18,6 +19,7 @@ class TaskRun:
     def __init__(self, task_id: str, settings: RuntimeSettings, bus: MessageBus | None = None,
                  gateway: LLMGateway | None = None):  # fmt: skip
         self.task_id = task_id
+        current_task_id.set(task_id)  # model calls made for this task join its Langfuse trace
         self.settings = settings
         self.budget = Budget.from_settings(settings)
         self.bus = bus or get_bus()

@@ -50,6 +50,9 @@ async def lifespan(app: FastAPI):
     plugins = await plugin_server.start()  # https skill plugin downloads, if a certificate is present
     proxy_sync.schedule(proxy_sync.reconcile())  # publish skills, plugins and agents to the LiteLLM Proxy, if configured
     yield
+    from app.observability.langfuse_tracer import tracer
+
+    await tracer.aclose()  # send any traces still buffered
     await plugin_server.stop(plugins)
     from app.ax.actors import pool as actor_pool
 

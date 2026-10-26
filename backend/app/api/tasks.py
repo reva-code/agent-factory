@@ -91,6 +91,14 @@ async def run_agent_directly(agent_id: str, body: TaskIn, session: AsyncSession 
     return TaskSummary.model_validate(task)
 
 
+@router.get("/tasks/{task_id}/trace")
+async def task_trace(task_id: str):
+    """Where this task's Langfuse trace is (when tracing is configured)."""
+    from app.observability.langfuse_tracer import tracer
+
+    return {"enabled": tracer.enabled, "url": tracer.trace_url(task_id)}
+
+
 @router.get("/tasks/{task_id}/events")
 async def task_events(task_id: str, after: int = 0, session: AsyncSession = Depends(get_session)):
     rows = await session.scalars(select(TaskEvent).where(TaskEvent.task_id == task_id, TaskEvent.id > after).order_by(TaskEvent.id))

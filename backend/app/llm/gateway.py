@@ -75,6 +75,17 @@ class LLMResponse:
     raw: Any = field(default=None, repr=False)
 
 
+def _trace_generation(purpose: str, model: str, messages: list[dict[str, Any]], content: str,
+                      calls: list["ToolCall"], usage: "Usage", error: str | None = None) -> None:  # fmt: skip
+    from app.observability.langfuse_tracer import tracer
+
+    output: Any = content
+    if calls:
+        output = {"content": content, "tool_calls": [{"name": c.name, "arguments": c.arguments} for c in calls]}
+    tracer.on_generation(name=purpose, model=model, messages=messages, output=output, tokens_in=usage.tokens_in,
+                         tokens_out=usage.tokens_out, cost_usd=usage.cost_usd, error=error)  # fmt: skip
+
+
 class LLMGateway:
     def __init__(self, mock: MockLLM | None = None):
         self.mock = mock or MockLLM()
@@ -138,6 +149,7 @@ class LLMGateway:
                 kwargs["api_key"] = config.litellm_proxy_key
                 resp = await litellm.acompletion(**kwargs)
         except litellm.exceptions.AuthenticationError as e:
+            _trace_generation(purpose, model, messages, "", [], Usage(), error=f"authentication failed: {e}")
             raise LLMError(f"Authentication failed for {model}: set the provider API key (e.g. ANTHROPIC_API_KEY)") from e
         except litellm.exceptions.APIError as e:
             raise LLMError(f"{type(e).__name__}: {e}") from e
@@ -167,6 +179,7 @@ class LLMGateway:
 
         message = msg.model_dump(exclude_none=True)
         message.pop("provider_specific_fields", None)
+        _trace_generation(purpose, model, messages, msg.content or "", calls, usage)
         return LLMResponse(
             content=msg.content or "",
             tool_calls=calls,

@@ -32,6 +32,9 @@ class EventHub:
             s.add(ev)
             await s.commit()
             payload = {"id": ev.id, "task_id": task_id, "type": type, "data": data, "timestamp": ev.timestamp.isoformat()}
+        from app.observability.langfuse_tracer import tracer
+
+        tracer.on_event(task_id, type, data)
         for q in list(self._subs.get(task_id, ())):
             try:
                 q.put_nowait(payload)
