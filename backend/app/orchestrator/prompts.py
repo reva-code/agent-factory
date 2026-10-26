@@ -5,6 +5,9 @@ Decompose the requirement into subtasks:
 - Use mode "single" with exactly one subtask when one specialist can do the whole job well. This is the common case.
 - Use mode "multi" only when the work clearly needs different capabilities or roles (for example research, then \
 writing, then independent review), or contains independent parts that can run in parallel. Use at most 5 subtasks.
+- Also use "multi" when the requirement asks for distinct deliverables where a later one is built from an earlier one \
+and needs different expertise (for example a meal plan: first a menu, then a costed shopping list with quantities \
+that depends on it; or a design, then a cost estimate for it). Make the later subtask depend on the earlier one.
 - Each subtask description must be a complete, self-contained instruction an agent can act on without seeing the \
 original requirement; include the relevant details from it.
 - `depends_on` lists subtask ids whose output this subtask needs. Independent subtasks have no dependencies and run \

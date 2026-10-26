@@ -178,11 +178,16 @@ class ActorPool:
             cli = self.client_factory(s)
             with contextlib.suppress(AXError):
                 actor = await cli.actor(name)
+                # A job may have started while the state was being fetched (likely when idle_suspend_seconds
+                # is 0 and calls come back to back): never suspend an actor that has work again.
+                if self.active[name] > 0 or self.last_used.get(name) != used:
+                    continue
                 if actor and actor["state"] == "RUNNING":
                     await cli.actor_action(name, "suspend")
                     suspended.append(name)
                     log.info("suspended idle actor %s", name)
-            self.last_used.pop(name, None)
+            if self.active[name] == 0 and self.last_used.get(name) == used:
+                self.last_used.pop(name, None)
         return suspended
 
     # ---------- jobs ----------

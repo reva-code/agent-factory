@@ -97,6 +97,33 @@ async def test_idle_actors_are_suspended(client, ax_mode):
     assert ["ate", "suspend", "actor", "af-agt-writer", "-a", "default"] in state(ax_mode)["calls"]
 
 
+async def test_actor_that_gets_work_while_being_checked_is_not_suspended(client, ax_mode, monkeypatch):
+    """With idle_suspend_seconds=0, a job can start while the suspender fetches the actor's state."""
+    await enable(client, ax_mode, idle_suspend_seconds=0)
+    r = await client.post("/api/agents/agt_writer/run", json={"requirement": "Write a haiku"})
+    await wait_task(client, r.json()["id"])
+
+    pool = actors.pool
+    real_factory = pool.client_factory
+
+    def factory(s):
+        cli = real_factory(s)
+        real_actor = cli.actor
+
+        async def actor_then_new_job(name):
+            result = await real_actor(name)
+            pool.acquire(name)  # the next job arrives right now
+            return result
+
+        cli.actor = actor_then_new_job
+        return cli
+
+    monkeypatch.setattr(pool, "client_factory", factory)
+    assert await pool.suspend_idle_once() == []
+    assert ["ate", "suspend", "actor", "af-agt-writer", "-a", "default"] not in state(ax_mode)["calls"]
+    pool.release("af-agt-writer")
+
+
 async def test_super_agent_thinks_in_its_actor(client, ax_mode):
     from app.runtime.context import TaskRun
     from app.services.settings import get_settings
