@@ -13,7 +13,7 @@ from app.models import Task
 from app.orchestrator import prompts
 from app.orchestrator.matcher import Decision, create_designed_agent, match_subtask
 from app.orchestrator.plan_runner import run_plan, strategy_of, topo_order
-from app.orchestrator.schemas import AgentDesign, Analysis, Subtask
+from app.orchestrator.schemas import AgentDesign, Analysis, OntoAnalysis, Subtask
 from app.runtime.agent_runtime import AgentResult
 from app.runtime.bus import SUPER_AGENT, USER
 from app.runtime.context import TaskRun
@@ -122,11 +122,17 @@ async def _pipeline(run: TaskRun, requirement: str, require_approval: bool) -> N
 
 async def analyze(run: TaskRun, requirement: str) -> Analysis:
     run.budget.take_turn()
+    user = prompts.ANALYZE_USER.format(requirement=requirement)
+    schema: type[Analysis] = Analysis
+    if run.settings.match_strategy == "ontology":  # also tag each subtask with capability classes
+        from app.ontology.reasoner import taxonomy_text
+
+        user += prompts.ONTOLOGY_ANALYZE.format(taxonomy=taxonomy_text())
+        schema = OntoAnalysis
     analysis, usage = await run.gateway.complete_json(
         model=run.settings.orchestrator_model,
-        messages=[{"role": "system", "content": prompts.ANALYZE_SYSTEM},
-                  {"role": "user", "content": prompts.ANALYZE_USER.format(requirement=requirement)}],  # fmt: skip
-        schema=Analysis,
+        messages=[{"role": "system", "content": prompts.ANALYZE_SYSTEM}, {"role": "user", "content": user}],
+        schema=schema,
         purpose="analyze",
         reasoning_effort=run.settings.reasoning_effort,
     )

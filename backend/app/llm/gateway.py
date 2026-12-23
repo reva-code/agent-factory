@@ -111,7 +111,7 @@ class LLMGateway:
             )
 
         via_cli = model.startswith("claude-code/")
-        via_proxy = bool(config.litellm_proxy_url)
+        via_proxy = bool(config.litellm_proxy_url and config.litellm_proxy_models)
         kwargs: dict[str, Any] = dict(
             # Through the proxy the model name is looked up in the proxy's model_list (same names as here).
             model=f"litellm_proxy/{model}" if via_proxy else model,

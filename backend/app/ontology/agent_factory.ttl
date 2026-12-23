@@ -1,0 +1,230 @@
+@prefix :     <https://agent-factory.local/ontology#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# Agent Factory ontology (OWL 2 DL). Open it in Protégé to browse or edit; the backend reasons over it with HermiT.
+#
+#   TBox (this file)   what kinds of things exist: agents, skills, capabilities, runtimes, and how they relate.
+#   ABox (generated)   the actual agents in the Agent Repository, built from the database at reasoning time
+#                      (GET /api/ontology/export downloads TBox + ABox as one file).
+#   learned.ttl        capability classes the Super Agent added when it designed agents for new kinds of work.
+#
+# How matching uses it: the Super Agent tags each subtask with a capability class. The reasoner returns the agents
+# that provide that capability or a narrower one (a French translator for "Translation"), plus agents that provide
+# a broader one (a general Writer for "Business writing"). Only those agents go to the LLM re-rank; if none qualify,
+# a new agent is designed.
+
+<https://agent-factory.local/ontology> a owl:Ontology ;
+    rdfs:label "Agent Factory ontology" ;
+    owl:versionInfo "1" .
+
+################################################################################################################
+# Core classes
+################################################################################################################
+
+:Agent a owl:Class ;
+    rdfs:label "Agent" ;
+    rdfs:comment "A specialist AI agent in the Agent Repository." .
+
+:Skill a owl:Class ;
+    rdfs:label "Skill" ;
+    rdfs:comment "A reusable instruction or tool an agent can be given (web search, run python, ...)." .
+
+:ToolSkill a owl:Class ;
+    rdfs:subClassOf :Skill ;
+    rdfs:label "Tool skill" ;
+    rdfs:comment "A skill backed by executable code (it lets the agent act, not only write)." .
+
+:Capability a owl:Class ;
+    rdfs:label "Capability" ;
+    rdfs:comment "A kind of work. Subclasses are narrower kinds of work." .
+
+:Runtime a owl:Class ;
+    rdfs:label "Runtime" ;
+    rdfs:comment "Where an agent runs." .
+
+:Local a :Runtime ; rdfs:label "in-process" .
+:AX    a :Runtime ; rdfs:label "Google AX sandbox" .
+:Runtime owl:equivalentClass [ a owl:Class ; owl:oneOf ( :Local :AX ) ] .   # closed enumeration: only these two
+:Local owl:differentFrom :AX .
+
+:Agent owl:disjointWith :Skill , :Capability , :Runtime .
+:Skill owl:disjointWith :Capability , :Runtime .
+
+################################################################################################################
+# Properties
+################################################################################################################
+
+:hasSkill a owl:ObjectProperty ;
+    rdfs:domain :Agent ; rdfs:range :Skill ;
+    rdfs:label "has skill" .
+
+:enables a owl:ObjectProperty ;
+    rdfs:domain :Skill ; rdfs:range :Capability ;
+    rdfs:label "enables" ;
+    rdfs:comment "Having this skill gives an agent this capability." .
+
+:provides a owl:ObjectProperty ;
+    rdfs:domain :Agent ; rdfs:range :Capability ;
+    rdfs:label "provides" ;
+    rdfs:comment "The agent can do this kind of work." ;
+    # Property chain: an agent that has a skill which enables a capability provides that capability.
+    #   hasSkill o enables  ->  provides
+    owl:propertyChainAxiom ( :hasSkill :enables ) .
+
+:runsOn a owl:ObjectProperty , owl:FunctionalProperty ;   # exactly one place at a time
+    rdfs:domain :Agent ; rdfs:range :Runtime ;
+    rdfs:label "runs on" .
+
+:successRate a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain :Agent ; rdfs:range xsd:decimal ;
+    rdfs:label "success rate" .
+
+################################################################################################################
+# Capability taxonomy. Top-level domains are pairwise disjoint: nothing is both, say, Food and Software work.
+################################################################################################################
+
+:LanguageWork a owl:Class ; rdfs:subClassOf :Capability ; rdfs:label "Language work" ;
+    rdfs:comment "Working between human languages." .
+:WritingWork a owl:Class ; rdfs:subClassOf :Capability ; rdfs:label "Writing" ;
+    rdfs:comment "Producing original text in one language." .
+:ResearchWork a owl:Class ; rdfs:subClassOf :Capability ; rdfs:label "Research" .
+:ReviewWork a owl:Class ; rdfs:subClassOf :Capability ; rdfs:label "Review" ;
+    rdfs:comment "Checking someone else's work and giving feedback." .
+:SoftwareWork a owl:Class ; rdfs:subClassOf :Capability ; rdfs:label "Software engineering" .
+:DataWork a owl:Class ; rdfs:subClassOf :Capability ; rdfs:label "Data work" .
+:FoodWork a owl:Class ; rdfs:subClassOf :Capability ; rdfs:label "Food and meals" .
+:HealthWork a owl:Class ; rdfs:subClassOf :Capability ; rdfs:label "Health and wellbeing" .
+:FinanceWork a owl:Class ; rdfs:subClassOf :Capability ; rdfs:label "Finance" .
+:LegalWork a owl:Class ; rdfs:subClassOf :Capability ; rdfs:label "Legal" .
+:DesignWork a owl:Class ; rdfs:subClassOf :Capability ; rdfs:label "Visual design" .
+:EducationWork a owl:Class ; rdfs:subClassOf :Capability ; rdfs:label "Teaching and tutoring" .
+:TravelWork a owl:Class ; rdfs:subClassOf :Capability ; rdfs:label "Travel" .
+:HomeWork a owl:Class ; rdfs:subClassOf :Capability ; rdfs:label "Home and garden" .
+:BusinessWork a owl:Class ; rdfs:subClassOf :Capability ; rdfs:label "Business and marketing strategy" .
+
+[] a owl:AllDisjointClasses ;
+   owl:members ( :LanguageWork :WritingWork :ResearchWork :ReviewWork :SoftwareWork :DataWork :FoodWork
+                 :HealthWork :FinanceWork :LegalWork :DesignWork :EducationWork :TravelWork :HomeWork :BusinessWork ) .
+
+# --- Language work
+:Translation a owl:Class ; rdfs:subClassOf :LanguageWork ; rdfs:label "Translation" ;
+    rdfs:comment "Rendering text from one human language into another." .
+:Localization a owl:Class ; rdfs:subClassOf :Translation ; rdfs:label "Localization" ;
+    rdfs:comment "Translation adapted to a market and culture (marketing and product copy)." .
+:LegalTranslation a owl:Class ; rdfs:subClassOf :Translation ; rdfs:label "Legal translation" .
+
+# --- Writing
+:TechnicalWriting a owl:Class ; rdfs:subClassOf :WritingWork ; rdfs:label "Technical writing" ;
+    rdfs:comment "Reports, documentation, how-tos." .
+:BusinessWriting a owl:Class ; rdfs:subClassOf :WritingWork ; rdfs:label "Business writing" ;
+    rdfs:comment "Emails, executive summaries, announcements." .
+:Copywriting a owl:Class ; rdfs:subClassOf :WritingWork ; rdfs:label "Copywriting" ;
+    rdfs:comment "Persuasive marketing and product copy." .
+:Summarization a owl:Class ; rdfs:subClassOf :WritingWork ; rdfs:label "Summarization" .
+:CreativeWriting a owl:Class ; rdfs:subClassOf :WritingWork ; rdfs:label "Creative writing" .
+:Poetry a owl:Class ; rdfs:subClassOf :CreativeWriting ; rdfs:label "Poetry" .
+:Fiction a owl:Class ; rdfs:subClassOf :CreativeWriting ; rdfs:label "Fiction" .
+
+# --- Research
+:WebResearch a owl:Class ; rdfs:subClassOf :ResearchWork ; rdfs:label "Web research" ;
+    rdfs:comment "Finding and cross-checking current information from the web, with sources." .
+:MarketResearch a owl:Class ; rdfs:subClassOf :WebResearch ; rdfs:label "Market research" .
+
+# --- Review
+:EditorialReview a owl:Class ; rdfs:subClassOf :ReviewWork ; rdfs:label "Editorial review" .
+:Proofreading a owl:Class ; rdfs:subClassOf :EditorialReview ; rdfs:label "Proofreading" .
+:FactChecking a owl:Class ; rdfs:subClassOf :ReviewWork ; rdfs:label "Fact-checking" .
+:CodeReview a owl:Class ; rdfs:subClassOf :ReviewWork ; rdfs:label "Code review" .
+
+# --- Software
+:Programming a owl:Class ; rdfs:subClassOf :SoftwareWork ; rdfs:label "Programming" .
+:CodeExecution a owl:Class ; rdfs:subClassOf :SoftwareWork ; rdfs:label "Running code" .
+:CodeTranslation a owl:Class ; rdfs:subClassOf :Programming ; rdfs:label "Code translation" ;
+    rdfs:comment "Porting code between programming languages. Not human-language translation." .
+:RepositoryChange a owl:Class ; rdfs:subClassOf :Programming ; rdfs:label "Repository change" ;
+    rdfs:comment "Changing code in the team's git repository and delivering a reviewed branch." .
+
+# Already implied by the disjoint top-level domains; stated so the trap is visible in Protégé.
+:CodeTranslation owl:disjointWith :Translation .
+
+# --- Data
+:DataAnalysis a owl:Class ; rdfs:subClassOf :DataWork ; rdfs:label "Data analysis" .
+:DataGeneration a owl:Class ; rdfs:subClassOf :DataWork ; rdfs:label "Sample data generation" .
+
+# --- Food
+:MealPlanning a owl:Class ; rdfs:subClassOf :FoodWork ; rdfs:label "Meal planning" ;
+    rdfs:comment "Choosing dishes, portions and cooking order." .
+:GroceryPlanning a owl:Class ; rdfs:subClassOf :FoodWork ; rdfs:label "Grocery planning" ;
+    rdfs:comment "Shopping lists with quantities and costs." .
+
+# --- The remaining domains get a few common kinds of work; the Super Agent adds more (learned.ttl).
+:FitnessCoaching a owl:Class ; rdfs:subClassOf :HealthWork ; rdfs:label "Fitness coaching" .
+:Nutrition a owl:Class ; rdfs:subClassOf :HealthWork ; rdfs:label "Nutrition advice" .
+:Skincare a owl:Class ; rdfs:subClassOf :HealthWork ; rdfs:label "Skincare advice" .
+:PersonalBudgeting a owl:Class ; rdfs:subClassOf :FinanceWork ; rdfs:label "Personal budgeting" .
+:Investing a owl:Class ; rdfs:subClassOf :FinanceWork ; rdfs:label "Investing" .
+:LegalDrafting a owl:Class ; rdfs:subClassOf :LegalWork ; rdfs:label "Legal drafting" .
+:LogoDesign a owl:Class ; rdfs:subClassOf :DesignWork ; rdfs:label "Logo and brand design" .
+:LanguageTutoring a owl:Class ; rdfs:subClassOf :EducationWork ; rdfs:label "Language tutoring" ;
+    rdfs:comment "Teaching someone a language. Not translating for them." .
+:TravelPlanning a owl:Class ; rdfs:subClassOf :TravelWork ; rdfs:label "Travel planning" .
+:Gardening a owl:Class ; rdfs:subClassOf :HomeWork ; rdfs:label "Gardening and plant care" .
+:MarketingStrategy a owl:Class ; rdfs:subClassOf :BusinessWork ; rdfs:label "Marketing strategy" .
+
+################################################################################################################
+# Defined agent classes. Nobody asserts these: the reasoner classifies every agent into the ones it satisfies.
+################################################################################################################
+
+:Translator a owl:Class ; rdfs:label "Translator" ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Agent
+        [ a owl:Restriction ; owl:onProperty :provides ; owl:someValuesFrom :Translation ] ) ] .
+
+:Writer a owl:Class ; rdfs:label "Writer" ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Agent
+        [ a owl:Restriction ; owl:onProperty :provides ; owl:someValuesFrom :WritingWork ] ) ] .
+
+:SoftwareAgent a owl:Class ; rdfs:label "Software agent" ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Agent
+        [ a owl:Restriction ; owl:onProperty :provides ; owl:someValuesFrom :SoftwareWork ] ) ] .
+
+:ToolUsingAgent a owl:Class ; rdfs:label "Tool-using agent" ;
+    rdfs:comment "Has at least one tool-backed skill, so it can act (run code, search, write files)." ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Agent
+        [ a owl:Restriction ; owl:onProperty :hasSkill ; owl:someValuesFrom :ToolSkill ] ) ] .
+
+:SandboxedAgent a owl:Class ; rdfs:label "Sandboxed agent" ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Agent
+        [ a owl:Restriction ; owl:onProperty :runsOn ; owl:hasValue :AX ] ) ] .
+
+:Reviewer a owl:Class ; rdfs:label "Reviewer" ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Agent
+        [ a owl:Restriction ; owl:onProperty :provides ; owl:someValuesFrom :ReviewWork ] ) ] .
+
+# A specialist for one domain: provides work in it and nothing outside it (a universal restriction, so this
+# only holds where the ABox closes the agent's capabilities; see app/ontology/reasoner.py).
+:FoodSpecialist a owl:Class ; rdfs:label "Food specialist" ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Agent
+        [ a owl:Restriction ; owl:onProperty :provides ; owl:someValuesFrom :FoodWork ]
+        [ a owl:Restriction ; owl:onProperty :provides ; owl:allValuesFrom :FoodWork ] ) ] .
+
+################################################################################################################
+# Built-in skills (individuals) and the capabilities they enable
+################################################################################################################
+
+:web_search a :ToolSkill ; rdfs:label "Web Search" ;
+    rdf:type [ a owl:Restriction ; owl:onProperty :enables ; owl:someValuesFrom :WebResearch ] .
+:run_python a :ToolSkill ; rdfs:label "Run Python" ;
+    rdf:type [ a owl:Restriction ; owl:onProperty :enables ; owl:someValuesFrom :CodeExecution ] .
+:data_analysis a :ToolSkill ; rdfs:label "Data Analysis" ;
+    rdf:type [ a owl:Restriction ; owl:onProperty :enables ; owl:someValuesFrom :DataAnalysis ] .
+:read_file a :ToolSkill ; rdfs:label "Read File" .
+:write_file a :ToolSkill ; rdfs:label "Write File" .
+:summarize a :Skill ; rdfs:label "Summarize" ;
+    rdf:type [ a owl:Restriction ; owl:onProperty :enables ; owl:someValuesFrom :Summarization ] .
+:write_code a :Skill ; rdfs:label "Write Code" ;
+    rdf:type [ a owl:Restriction ; owl:onProperty :enables ; owl:someValuesFrom :Programming ] .
+:critique a :Skill ; rdfs:label "Critique & Review" ;
+    rdf:type [ a owl:Restriction ; owl:onProperty :enables ; owl:someValuesFrom :ReviewWork ] .

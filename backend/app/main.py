@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import db
-from app.api import a2a, agents, guards, settings, skills, tasks
+from app.api import a2a, agents, guards, ontology, settings, skills, tasks
 from app.config import config
 from app.services.errors import Conflict, Invalid, NotFound
 
@@ -45,10 +45,12 @@ async def lifespan(app: FastAPI):
         if n:
             log.info("re-embedded %d agents", n)
     from app import plugin_server
+    from app.services.github_sync import github_sync
     from app.services.proxy_sync import proxy_sync
 
     plugins = await plugin_server.start()  # https skill plugin downloads, if a certificate is present
     proxy_sync.schedule(proxy_sync.reconcile())  # publish skills, plugins and agents to the LiteLLM Proxy, if configured
+    github_sync.schedule(github_sync.sync())  # and agents to the GitHub agent repo, if configured
     yield
     from app.observability.langfuse_tracer import tracer
 
@@ -59,6 +61,8 @@ async def lifespan(app: FastAPI):
     await actor_pool.shutdown()
     with contextlib.suppress(TimeoutError):  # don't hang shutdown on an unreachable proxy
         await asyncio.wait_for(proxy_sync.drain(), 10)
+    with contextlib.suppress(TimeoutError):
+        await asyncio.wait_for(github_sync.drain(), 20)
     from app.services.tasks import manager
 
     await manager.shutdown()
@@ -92,6 +96,7 @@ def create_app() -> FastAPI:
     app.include_router(tasks.router)
     app.include_router(guards.router)
     app.include_router(a2a.router)
+    app.include_router(ontology.router)
     return app
 
 

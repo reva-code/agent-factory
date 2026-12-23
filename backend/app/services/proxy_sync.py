@@ -46,10 +46,13 @@ SKILL_PARAMS = {"beta": "true", "custom_llm_provider": "litellm_proxy"}
 
 
 def build_card(agent: AgentOut, skills: dict[str, Any]) -> dict[str, Any]:
-    """Proxy agent registration: the agent's A2A card, pointing at this backend's A2A endpoint."""
+    """Proxy agent registration: the agent's A2A card, pointing at this backend's A2A endpoint, or, when agents are
+    published to GitHub, at the agent's folder there (the proxy is then a catalog: it forwards A2A calls to the card's
+    url, so calls through the proxy don't reach the agent)."""
     from app.api.a2a import agent_card
+    from app.services.github_sync import github_sync
 
-    return {"agent_name": agent.id, "agent_card_params": agent_card(agent, skills)}
+    return {"agent_name": agent.id, "agent_card_params": agent_card(agent, skills, url=github_sync.agent_url(agent))}
 
 
 class ProxySync:
@@ -99,6 +102,14 @@ class ProxySync:
             links = await self._links("agent_key")
             self._keys.update({k: v.secret for k, v in links.items() if v.secret})
         return self._keys.get(agent_id)
+
+    async def hub_url(self, agent_id: str) -> str | None:
+        """The agent's A2A address on the proxy (None until it has been published)."""
+        if not self.enabled:
+            return None
+        link = (await self._links("agent_key")).get(agent_id)
+        hub = (config.a2a_hub_url or config.litellm_proxy_url or "").rstrip("/")
+        return f"{hub}/a2a/{link.remote_id}" if link else None
 
     # ---------- skills ----------
 

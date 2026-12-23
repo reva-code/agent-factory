@@ -48,6 +48,7 @@ export type Agent = {
   temperature: number | null
   skills: AgentSkill[]
   tags: string[]
+  capability_classes: string[]
   created_by: 'user' | 'super_agent'
   parent_id: string | null
   usage_count: number
@@ -69,6 +70,7 @@ export type AgentIn = {
   temperature: number | null
   skills: { skill_id: string; version?: number | null }[]
   tags: string[]
+  capability_classes?: string[]
   change_note?: string
   runtime?: 'local' | 'ax'
   runtime_config?: { cpu?: string; memory?: string } | null
@@ -90,6 +92,7 @@ export type Settings = {
   available_models: string[]
   reasoning_effort: string
   match_threshold: number
+  match_strategy: 'embedding' | 'ontology'
   max_turns: number
   max_depth: number
   max_cost_usd: number
@@ -186,10 +189,44 @@ export type Decision = {
   threshold: number
   reasoning: string
   candidates: Candidate[]
-  design: { name: string; role: string; system_prompt: string; skills: string[]; tags: string[]; model: string | null } | null
+  design: { name: string; role: string; system_prompt: string; skills: string[]; tags: string[]; model: string | null; capability_classes?: string[] } | null
+  ontology?: OntologyDecision | null
 }
 
-export type Subtask = { id: string; description: string; capabilities: string[]; depends_on: string[] }
+export type OntologyMatch = { required: string; provided: string; relation: 'exact' | 'narrower' | 'broader'; via: string }
+export type OntologyDecision = {
+  required: string[]
+  unknown?: string[]
+  reasoner?: string
+  reasoner_ms?: number
+  fallback?: string | null
+  qualified?: { agent_id: string; name: string; matches: OntologyMatch[] }[]
+  trace?: OntologyTrace
+}
+
+export type OntologyTrace = {
+  required: string[]
+  classes: Record<string, { label: string; parent: string | null; domain: string }>
+  agents: {
+    agent_id: string; name: string; caps: Record<string, string>; status: 'qualified' | 'excluded'
+    matches?: OntologyMatch[]; reason?: string; types: string[]
+  }[]
+  disjoint_domains: string[]
+}
+
+export type OntologyClass = { name: string; label: string; comment: string; parents: string[]; ancestors?: string[]; learned?: boolean }
+export type OntologyAgent = { agent_id: string; name: string; direct: Record<string, string>; provides: string[]; types: string[]; unknown: string[] }
+export type OntologyInfo = {
+  classes: OntologyClass[]
+  agents: OntologyAgent[]
+  defined: Record<string, string>
+  consistent: boolean | null
+  error: string | null
+  reasoner: string | null
+  reasoner_ms: number | null
+}
+
+export type Subtask = { id: string; description: string; capabilities: string[]; depends_on: string[]; capability_classes?: string[] }
 export type Analysis = { summary: string; mode: 'single' | 'multi'; capabilities: string[]; subtasks: Subtask[]; reasoning: string }
 
 export type PlanStep = {
@@ -329,6 +366,13 @@ export const api = {
   settings: () => req<Settings>('GET', '/api/settings'),
   saveSettings: (s: Settings) => req<Settings>('PUT', '/api/settings', s),
   models: () => req<ModelsInfo>('GET', '/api/models'),
+
+  ontology: () => req<OntologyInfo>('GET', '/api/ontology'),
+  ontologyExplain: (capability: string[]) =>
+    req<OntologyTrace>('GET', `/api/ontology/explain?${capability.map((c) => `capability=${encodeURIComponent(c)}`).join('&')}`),
+  ontologyQuery: (capability: string[]) =>
+    req<{ required: string[]; unknown: string[]; qualified: { agent_id: string; name: string; matches: OntologyMatch[] }[] }>(
+      'GET', `/api/ontology/query?${capability.map((c) => `capability=${encodeURIComponent(c)}`).join('&')}`),
 
   guards: () => req<{ guard_model: string; guards: GuardInfo[] }>('GET', '/api/guards'),
   checkGuards: (text: string, stage: 'input' | 'output') =>

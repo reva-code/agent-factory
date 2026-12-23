@@ -74,6 +74,8 @@ class AgentVersion(Base):
     temperature: Mapped[float | None] = mapped_column(Float, nullable=True)
     skill_refs: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)  # [{"skill_id", "version"}]
     tags: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # Capability classes from the ontology (app/ontology/agent_factory.ttl) this agent provides, e.g. ["Translation"].
+    capability_classes: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     capability_embedding: Mapped[list[float] | None] = mapped_column(JSON, nullable=True)
     change_note: Mapped[str] = mapped_column(Text, default="")
     # Where the agent runs: "local" (in this process) or "ax" (Claude Code in an AX/Agent Substrate sandbox).

@@ -80,6 +80,13 @@ before starting, and `AF_LITELLM_PROXY_KEY` to match, to change it).
 
   The proxy needs `a2a-sdk` for this (installed with the backend).
 
+  Once an agent is published, the backend's own card (`AF_PUBLIC_URL/a2a/<agent id>/.well-known/agent-card.json`)
+  also points at the proxy (`<hub>/a2a/<proxy agent id>`), so callers who find it there go through the proxy too.
+  `<hub>` is `AF_A2A_HUB_URL` (the address other people use, e.g. `https://aihub.example.com`), defaulting to
+  `AF_LITELLM_PROXY_URL`. Set `AF_LITELLM_PROXY_MODELS=false` to keep publishing to the proxy while calling models
+  directly. When `AF_AGENT_REPO` is set (agents published to GitHub), the cards point at the GitHub folders instead
+  and the proxy is a catalog: calls through it don't reach the agents (see the main README).
+
 ## Turning it off
 
 Remove the two `AF_LITELLM_PROXY_*` lines from `backend/.env` and restart the backend: calls go through LiteLLM

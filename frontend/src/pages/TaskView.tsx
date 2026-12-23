@@ -5,8 +5,9 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, TERMINAL, type Decision, type GuardResult, type Task, type TaskEvent } from '../api'
 import { AXStepCard } from '../components/AXStepCard'
 import { Markdown } from '../components/Markdown'
+import { OntologyGraph } from '../components/OntologyGraph'
 import { Timeline, type Names } from '../components/Timeline'
-import { Badge, Button, Card, ErrorText, Input, Spinner, StatusBadge, agentColor, clsx, fmtCost, fmtDuration, fmtTokens } from '../components/ui'
+import { Badge, Button, Card, ErrorText, Input, Modal, Spinner, StatusBadge, agentColor, clsx, fmtCost, fmtDuration, fmtTokens } from '../components/ui'
 import { useTaskStream } from '../hooks/useTaskStream'
 
 type Tab = 'timeline' | 'graph' | 'output'
@@ -262,6 +263,7 @@ function DecisionsCard({ task }: { task: Task }) {
 
 function DecisionRow({ d, subtask }: { d: Decision; subtask?: string }) {
   const [open, setOpen] = useState(false)
+  const [graph, setGraph] = useState(false)
   const reuse = d.action === 'reuse'
   const c = agentColor(d.agent_id)
   return (
@@ -274,6 +276,15 @@ function DecisionRow({ d, subtask }: { d: Decision; subtask?: string }) {
       {subtask && <p className="line-clamp-2 text-xs text-zinc-500">{subtask}</p>}
       {d.score !== null && <ScoreBar score={d.score} threshold={d.threshold} label={reuse ? 'match score' : 'best existing match'} />}
       <p className="text-xs text-zinc-600 dark:text-zinc-400">{d.reasoning}</p>
+      {d.ontology && <OntologyNote o={d.ontology} />}
+      {d.ontology && !d.ontology.fallback && (
+        <button onClick={() => setGraph(true)} className="flex items-center gap-1 text-xs font-medium text-violet-600 hover:underline dark:text-violet-400">
+          <Network className="size-3.5" /> Show how the ontology chose
+        </button>
+      )}
+      <Modal open={graph} onClose={() => setGraph(false)} huge title={<>How the ontology chose <span className="font-normal text-zinc-500">· {d.subtask_id} → {d.agent_name}</span></>}>
+        {graph && <OntologyGraph d={d} subtask={subtask} />}
+      </Modal>
       {!!d.candidates.length && (
         <div>
           <button onClick={() => setOpen(!open)} className="flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
@@ -295,6 +306,28 @@ function DecisionRow({ d, subtask }: { d: Decision; subtask?: string }) {
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+function OntologyNote({ o }: { o: NonNullable<Decision['ontology']> }) {
+  return (
+    <div className="space-y-1 rounded-lg border border-violet-200 bg-violet-50/50 p-2 text-xs dark:border-violet-500/30 dark:bg-violet-500/5">
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="font-medium text-violet-700 dark:text-violet-300">Ontology</span> needs
+        {o.required.map((c) => <Link key={c} to={`/ontology?class=${c}`}><Badge color="violet">{c}</Badge></Link>)}
+        {o.reasoner && <span className="text-zinc-400">· {o.reasoner} {o.reasoner_ms} ms</span>}
+      </div>
+      {o.fallback ? <div className="text-amber-700 dark:text-amber-400">Fell back to embedding search: {o.fallback}</div>
+        : o.qualified?.length ? (
+          <ul className="space-y-0.5 text-zinc-600 dark:text-zinc-400">
+            {o.qualified.map((q) => (
+              <li key={q.agent_id}><span className="font-medium text-zinc-800 dark:text-zinc-200">{q.name}</span>{' '}
+                {q.matches.map((m) => `provides ${m.provided}${m.relation === 'exact' ? '' : ` (${m.relation})`}${m.via.startsWith('skill:') ? ` via ${m.via.slice(6)}` : ''}`).join('; ')}
+              </li>
+            ))}
+          </ul>
+        ) : <div className="text-zinc-600 dark:text-zinc-400">No agent in the repository provides this, so a new one is designed.</div>}
     </div>
   )
 }

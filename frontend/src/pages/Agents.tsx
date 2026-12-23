@@ -148,6 +148,13 @@ function AgentDetail({ id, onClose }: { id: string; onClose: () => void }) {
                 <Info label="Usage">{a.usage_count} runs · {a.success_count} ok · {a.failure_count} failed</Info>
                 <Info label="Success rate">{a.success_rate === null ? '—' : `${Math.round(a.success_rate * 100)}%`}</Info>
                 <Info label="Tags"><div className="flex flex-wrap gap-1">{a.tags.map((t) => <Badge key={t}>{t}</Badge>)}</div></Info>
+                <Info label="Capabilities">
+                  <div className="flex flex-wrap gap-1">
+                    {a.capability_classes.length ? a.capability_classes.map((c) => <Badge key={c} color="indigo">{c}</Badge>)
+                      : <span className="text-zinc-500">none (only what its skills enable)</span>}
+                    <Link className="text-xs text-indigo-600 hover:underline dark:text-indigo-400" to={`/ontology?agent=${a.id}`}>in the ontology →</Link>
+                  </div>
+                </Info>
                 <Info label="ID"><span className="font-mono text-xs">{a.id}</span></Info>
                 <Info label="A2A endpoint">
                   <span className="font-mono text-xs break-all">http://localhost:8000/a2a/{a.id}</span>
@@ -210,6 +217,8 @@ export function AgentForm({ agent, onSaved }: { agent?: Agent; onSaved: (a: Agen
     Object.fromEntries((agent?.skills ?? []).map((s) => [s.skill_id, s.version])),
   )
   const [upgrade, setUpgrade] = useState(false)
+  const [caps, setCaps] = useState<string[]>(agent?.capability_classes ?? [])
+  const onto = useQuery({ queryKey: ['ontology'], queryFn: api.ontology, staleTime: 60_000 })
   const save = useMutation({
     mutationFn: () => {
       const body: AgentIn = {
@@ -218,6 +227,7 @@ export function AgentForm({ agent, onSaved }: { agent?: Agent; onSaved: (a: Agen
         temperature: f.temperature === '' ? null : Number(f.temperature),
         skills: Object.entries(picked).map(([skill_id, version]) => ({ skill_id, version: upgrade ? null : version })),
         tags: f.tags.split(',').map((t) => t.trim()).filter(Boolean),
+        capability_classes: caps,
         change_note: f.change_note,
         runtime: f.runtime as 'local' | 'ax',
         runtime_config: f.runtime === 'ax' ? { cpu: f.cpu, memory: f.memory } : null,
@@ -236,6 +246,21 @@ export function AgentForm({ agent, onSaved }: { agent?: Agent; onSaved: (a: Agen
       </div>
       <Field label="Role / description" hint="One sentence. This is what the Super Agent matches against."><Input value={f.role} onChange={set('role')} /></Field>
       <Field label="System prompt"><Textarea rows={6} value={f.system_prompt} onChange={set('system_prompt')} /></Field>
+      <Field label="Capabilities (ontology classes)" hint="What kinds of work this agent provides. Used when matching by ontology; skills add the capabilities they enable.">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {caps.map((c) => (
+            <button key={c} type="button" onClick={() => setCaps(caps.filter((x) => x !== c))} title="Remove">
+              <Badge color="indigo">{c} ×</Badge>
+            </button>
+          ))}
+          <Select value="" onChange={(e) => e.target.value && setCaps([...caps, e.target.value])} className="w-56">
+            <option value="">Add a capability…</option>
+            {(onto.data?.classes ?? []).filter((c) => !caps.includes(c.name))
+              .sort((x, y) => x.label.localeCompare(y.label))
+              .map((c) => <option key={c.name} value={c.name}>{c.label} ({c.name})</option>)}
+          </Select>
+        </div>
+      </Field>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Model">
           <Select value={f.model} onChange={set('model')}>

@@ -65,10 +65,13 @@ async def _embed(session: AsyncSession, av: AgentVersion) -> None:
 
 
 def _publish(agent_id: str) -> None:
-    """Mirror the change to the LiteLLM Proxy's agent registry in the background (no-op when not configured)."""
+    """Mirror the change to the LiteLLM Proxy's agent registry and the GitHub agent repo in the background
+    (each a no-op when not configured)."""
+    from app.services.github_sync import github_sync
     from app.services.proxy_sync import proxy_sync
 
     proxy_sync.schedule(proxy_sync.sync_agent(agent_id))
+    github_sync.schedule(github_sync.sync(f"Update {agent_id}"))
 
 
 async def _to_out(session: AsyncSession, head: Agent, av: AgentVersion) -> AgentOut:
@@ -96,6 +99,7 @@ async def _to_out(session: AsyncSession, head: Agent, av: AgentVersion) -> Agent
         temperature=av.temperature,
         skills=skills,
         tags=av.tags or [],
+        capability_classes=av.capability_classes or [],
         created_by=head.created_by,
         parent_id=head.parent_id,
         usage_count=head.usage_count,
@@ -177,6 +181,7 @@ async def create_agent(
         temperature=data.temperature,
         skill_refs=refs,
         tags=data.tags,
+        capability_classes=data.capability_classes,
         change_note=data.change_note or "Initial version",
         runtime=data.runtime,
         runtime_config=data.runtime_config,
@@ -202,6 +207,7 @@ async def update_agent(session: AsyncSession, agent_id: str, data: AgentIn) -> A
         temperature=data.temperature,
         skill_refs=refs,
         tags=data.tags,
+        capability_classes=data.capability_classes,
         change_note=data.change_note,
         runtime=data.runtime,
         runtime_config=data.runtime_config,
@@ -230,6 +236,7 @@ async def clone_agent(session: AsyncSession, agent_id: str, name: str | None = N
         temperature=av.temperature,
         skills=[SkillRef(**r) for r in av.skill_refs or []],
         tags=av.tags or [],
+        capability_classes=av.capability_classes or [],
         change_note=f"Cloned from {agent_id} v{av.version}",
         runtime=av.runtime or "local",
         runtime_config=av.runtime_config,

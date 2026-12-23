@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Bot, History, Menu, Moon, Plus, Puzzle, Settings as SettingsIcon, Sun, X } from 'lucide-react'
+import { Bot, History, Menu, Moon, Network, Plus, Puzzle, Settings as SettingsIcon, Sun, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { api } from './api'
@@ -7,6 +7,7 @@ import { clsx } from './components/ui'
 import AgentsPage from './pages/Agents'
 import HistoryPage from './pages/History'
 import NewTaskPage from './pages/NewTask'
+import OntologyPage from './pages/Ontology'
 import SettingsPage from './pages/Settings'
 import SkillsPage from './pages/Skills'
 import TaskViewPage from './pages/TaskView'
@@ -15,6 +16,7 @@ const NAV = [
   { to: '/', label: 'New Task', icon: Plus, end: true },
   { to: '/agents', label: 'Agents', icon: Bot },
   { to: '/skills', label: 'Skills', icon: Puzzle },
+  { to: '/ontology', label: 'Ontology', icon: Network },
   { to: '/tasks', label: 'Task History', icon: History },
   { to: '/settings', label: 'Settings', icon: SettingsIcon },
 ]
@@ -134,6 +136,7 @@ export default function App() {
             <Route path="/agents/:id" element={<AgentsPage />} />
             <Route path="/skills" element={<SkillsPage />} />
             <Route path="/skills/:id" element={<SkillsPage />} />
+            <Route path="/ontology" element={<OntologyPage />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Routes>
         </main>

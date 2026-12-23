@@ -6,6 +6,7 @@ os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")  # don't fetch Lit
 os.environ["AF_PLUGIN_SERVER"] = "false"  # don't bind :8443 in tests
 os.environ["AF_LITELLM_PROXY_URL"] = ""  # tests never talk to a real proxy (see test_proxy_sync.py for a fake one)
 os.environ["AF_LANGFUSE_ENV_FILE"] = ""  # tests never send traces to a real Langfuse (see test_langfuse_tracer.py)
+os.environ["AF_AGENT_REPO"] = ""  # tests never push to the real GitHub agent repo (see test_github_sync.py for a local one)
 for _k in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_HOST"):
     os.environ.pop(_k, None)
 

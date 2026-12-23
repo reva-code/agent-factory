@@ -193,6 +193,8 @@ class ClaudeCodeLLM(CustomLLM):
         # LiteLLM has no price for this provider; report the CLI's equivalent API list price. LiteLLM's cost
         # tracking (and the proxy's spend logs) use a provider-supplied response_cost as-is.
         model_response._hidden_params["response_cost"] = float(data.get("total_cost_usd") or 0.0)
+        # Which models actually served the call (the CLI may also use a small model for internal steps).
+        model_response._hidden_params["served_models"] = list((data.get("modelUsage") or {}).keys())
         return model_response
 
     def completion(self, *args, **kwargs):

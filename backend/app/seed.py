@@ -16,6 +16,7 @@ log = logging.getLogger(__name__)
 STARTER_AGENTS = [
     {
         "id": "agt_researcher",
+        "capability_classes": ["WebResearch"],
         "name": "Research Analyst",
         "role": "Researches topics on the web, gathers and cross-checks facts, and produces sourced findings.",
         "system_prompt": "Investigate the question thoroughly. Prefer primary and recent sources, cross-check key "
@@ -25,6 +26,7 @@ STARTER_AGENTS = [
     },
     {
         "id": "agt_engineer",
+        "capability_classes": ["Programming"],
         "name": "Software Engineer",
         "role": "Writes, runs and debugs code; builds small tools and scripts.",
         "system_prompt": "Write correct, readable code. Run it to verify behaviour before you answer. When something "
@@ -34,6 +36,7 @@ STARTER_AGENTS = [
     },
     {
         "id": "agt_data_analyst",
+        "capability_classes": ["DataAnalysis", "DataGeneration"],
         "name": "Data Analyst",
         "role": "Analyses datasets (CSV), computes statistics and explains insights.",
         "system_prompt": "Profile the data first, then answer the question with exact numbers computed by tools. "
@@ -43,6 +46,7 @@ STARTER_AGENTS = [
     },
     {
         "id": "agt_writer",
+        "capability_classes": ["TechnicalWriting", "BusinessWriting"],
         "name": "Technical Writer",
         "role": "Turns notes and findings into clear, well-structured reports and documentation.",
         "system_prompt": "Write for the stated audience. Use clear headings, short paragraphs and concrete examples. "
@@ -52,6 +56,7 @@ STARTER_AGENTS = [
     },
     {
         "id": "agt_reviewer",
+        "capability_classes": ["ReviewWork"],
         "name": "Quality Reviewer",
         "role": "Reviews documents and code for accuracy, completeness and clarity, and gives actionable feedback.",
         "system_prompt": "Be rigorous and specific. Check the work against the original requirement. Every issue "
@@ -66,6 +71,7 @@ STARTER_AGENTS = [
 AX_AGENTS = [
     {
         "id": "agt_repo_engineer",
+        "capability_classes": ["RepositoryChange"],
         "name": "Repo Engineer",
         "role": "Makes code changes in the team's git repository inside an isolated AX sandbox and delivers a "
         "reviewed branch.",
@@ -95,7 +101,7 @@ async def seed(session: AsyncSession) -> None:
                 role=spec["role"],
                 system_prompt=spec["system_prompt"],
                 skills=[SkillRef(skill_id=s) for s in spec["skills"]],
-                tags=spec["tags"],
+                tags=spec["tags"], capability_classes=spec.get("capability_classes", []),
             )
             await agent_svc.create_agent(session, data, created_by="user", agent_id=spec["id"])
             created_agents += 1
@@ -104,6 +110,7 @@ async def seed(session: AsyncSession) -> None:
             data = AgentIn(
                 name=spec["name"], role=spec["role"], system_prompt=spec["system_prompt"],
                 skills=[SkillRef(skill_id=s) for s in spec["skills"]], tags=spec["tags"],
+                capability_classes=spec.get("capability_classes", []),
                 runtime=spec["runtime"], runtime_config=spec["runtime_config"],
             )  # fmt: skip
             await agent_svc.create_agent(session, data, created_by="user", agent_id=spec["id"])

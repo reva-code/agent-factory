@@ -88,6 +88,15 @@ export default function SettingsPage() {
 
       <Card title="Matching">
         <div className="space-y-2 p-4">
+          <Field label="Find candidate agents by" hint={<>Embedding: similarity search over agent descriptions. Ontology: the Super Agent tags each subtask with capability classes and an OWL reasoner (HermiT) shortlists the agents that provide them; see <a href="/ontology" className="text-indigo-600 underline">Ontology</a>. Either way an LLM re-ranks the candidates.</>}>
+            <div className="flex gap-2">
+              {(['embedding', 'ontology'] as const).map((m) => (
+                <Button key={m} type="button" variant={s.match_strategy === m ? 'primary' : 'secondary'} onClick={() => setS({ ...s, match_strategy: m })}>
+                  {m === 'embedding' ? 'Embedding similarity' : 'Ontology reasoner'}
+                </Button>
+              ))}
+            </div>
+          </Field>
           <Field label={`Reuse threshold: ${s.match_threshold.toFixed(2)}`} hint="If the best existing agent's LLM match score is at least this, it is reused; otherwise a new agent is created.">
             <input type="range" min="0" max="1" step="0.01" value={s.match_threshold} onChange={num('match_threshold')} className="w-full accent-indigo-600" />
           </Field>

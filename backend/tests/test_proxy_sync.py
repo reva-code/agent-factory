@@ -267,6 +267,39 @@ async def test_model_calls_go_through_proxy_when_configured(gateway, monkeypatch
     assert r.content == "ok" and r.usage.cost_usd == 0.0042
 
 
+async def test_model_calls_stay_direct_when_proxy_models_is_off(gateway, monkeypatch):
+    import litellm
+
+    seen = {}
+
+    async def fake_acompletion(**kw):
+        seen.update(kw)
+        resp = litellm.ModelResponse()
+        resp.choices[0].message.content = "ok"
+        resp.usage = litellm.Usage(prompt_tokens=3, completion_tokens=1, total_tokens=4)
+        return resp
+
+    monkeypatch.setattr(config, "litellm_proxy_url", "http://proxy.test")
+    monkeypatch.setattr(config, "litellm_proxy_models", False)
+    monkeypatch.setattr(litellm, "acompletion", fake_acompletion)
+    await gateway.complete(model="claude-code/opus", messages=[{"role": "user", "content": "hi"}], purpose="agent")
+    assert seen["model"] == "claude-code/opus" and "api_base" not in seen
+
+
+async def test_agent_card_points_at_the_hub_once_published(client, fake_proxy, monkeypatch):
+    card_url = "/a2a/agt_researcher/.well-known/agent-card.json"
+    assert (await client.get(card_url)).json()["url"].endswith(":8000/a2a/agt_researcher")  # not published yet
+
+    await client.post("/api/proxy/sync")
+    proxy_id = fake_proxy.by_name()["agt_researcher"]["agent_id"]
+    assert (await client.get(card_url)).json()["url"] == f"http://proxy.test/a2a/{proxy_id}"
+    # the proxy's own record still forwards to this backend
+    assert fake_proxy.by_name()["agt_researcher"]["agent_card_params"]["url"].endswith(":8000/a2a/agt_researcher")
+
+    monkeypatch.setattr(config, "a2a_hub_url", "https://aihub.example/")
+    assert (await client.get(card_url)).json()["url"] == f"https://aihub.example/a2a/{proxy_id}"
+
+
 async def test_skills_are_published_as_claude_code_plugins(client, fake_proxy, monkeypatch):
     import io
     import zipfile

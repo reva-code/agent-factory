@@ -3,7 +3,7 @@ name = "agent-factory-backend"
 version = "0.1.0"
 description = "Agent Factory backend: skill/agent repositories, Super Agent orchestrator, multi-agent runtime"
 authors = [
-    { name = "reva", email = "revaarya.work@gmail.com" }
+    { name = "reva", email = "290802416+reva-code@users.noreply.github.com" }
 ]
 requires-python = ">=3.12"
 dependencies = [
@@ -15,9 +15,11 @@ dependencies = [
     "langfuse>=5.0.4",
     "litellm[proxy]>=1.105.1",
     "numpy>=2.5.4",
+    "owlready2>=0.51",
     "pandas>=3.0.6",
     "prisma==0.15.0",
     "pydantic-settings>=2.16.0",
+    "rdflib>=7.6",
     "sqlalchemy[asyncio]>=2",
     "sse-starlette>=3.5.0",
     "uvicorn[standard]>=0.54.0",

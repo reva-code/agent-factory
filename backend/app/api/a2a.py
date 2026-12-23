@@ -25,6 +25,8 @@ from app.services import agents as agent_svc
 from app.services import skills as skill_svc
 from app.services import tasks as task_svc
 from app.services.errors import NotFound
+from app.services.github_sync import github_sync
+from app.services.proxy_sync import proxy_sync
 
 router = APIRouter(prefix="/a2a", tags=["a2a"])
 
@@ -47,8 +49,9 @@ STATE = {
 FINAL = {"completed", "failed", "rejected", "canceled"}
 
 
-def agent_card(agent: AgentOut, skills: dict[str, Any]) -> dict[str, Any]:
-    url = f"{config.public_url}/a2a/{agent.id}"
+def agent_card(agent: AgentOut, skills: dict[str, Any], url: str | None = None) -> dict[str, Any]:
+    """`url`: where A2A clients should call the agent (default: this backend's endpoint)."""
+    url = url or f"{config.public_url}/a2a/{agent.id}"
     return {
         "protocolVersion": PROTOCOL_VERSION,
         "name": agent.name,
@@ -60,7 +63,8 @@ def agent_card(agent: AgentOut, skills: dict[str, Any]) -> dict[str, Any]:
         "defaultInputModes": ["text/plain"],
         "defaultOutputModes": ["text/plain"],
         "provider": {"organization": "Agent Factory", "url": config.public_url},
-        "documentationUrl": f"{config.public_url}/api/agents/{agent.id}",
+        # The agent's folder in the GitHub agent repo (usable without the Agent Factory), when configured.
+        "documentationUrl": github_sync.agent_url(agent) or f"{config.public_url}/api/agents/{agent.id}",
         "skills": [
             {
                 "id": s.skill_id,
@@ -82,7 +86,10 @@ async def get_agent_card(agent_id: str):
         except NotFound:
             return JSONResponse({"detail": f"agent {agent_id} not found"}, status_code=404)
         skills = {k.id: k for k in await skill_svc.list_skills(s)}
-    return agent_card(agent, skills)
+    # Published to the AI hub (LiteLLM Proxy): send callers there, so calls go through its keys, spend and logs. Not
+    # when agents are published to GitHub: the hub then lists the GitHub copy and can't forward calls.
+    hub = None if github_sync.enabled else await proxy_sync.hub_url(agent_id)
+    return agent_card(agent, skills, url=hub)
 
 
 def _error(rid: Any, code: int, message: str) -> JSONResponse:

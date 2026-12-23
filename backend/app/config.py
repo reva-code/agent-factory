@@ -28,6 +28,14 @@ class Config(BaseSettings):
     # published to it as A2A agent cards.
     litellm_proxy_url: str | None = None
     litellm_proxy_key: str = "sk-local-agent-factory"
+    # False: keep publishing skills and agents to the proxy, but call models directly.
+    litellm_proxy_models: bool = True
+    # Address other people use to reach the proxy (the AI hub); agent cards point there. Default: litellm_proxy_url.
+    a2a_hub_url: str | None = None
+    # GitHub repository ("owner/name") that every agent is published to as a Claude Code plugin, so anyone with
+    # access can use it without the Agent Factory (see app/services/github_sync.py). Pushed with `gh` login.
+    agent_repo: str | None = None
+    agent_repo_branch: str = "main"
     # Base URL of this API, used in published agent cards.
     public_url: str = "http://localhost:8000"
 
@@ -45,6 +53,10 @@ class Config(BaseSettings):
 
     # "duckduckgo" (real search, falls back to stub on failure) or "stub".
     web_search: str = "duckduckgo"
+
+    # OWL reasoner for the ontology (app/ontology): "hermit" or "pellet", run with this Java (Pellet needs Java 25+).
+    ontology_reasoner: str = "hermit"
+    java_bin: str = "/opt/homebrew/opt/openjdk/bin/java" if Path("/opt/homebrew/opt/openjdk/bin/java").exists() else "java"
 
     seed: bool = True
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:8080", "http://localhost:3000"]

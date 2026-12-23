@@ -66,6 +66,9 @@ class RuntimeSettings(BaseModel):
     # Passed to LiteLLM as reasoning_effort (maps to Anthropic output_config.effort): low | medium | high | xhigh | max
     reasoning_effort: str = "medium"
     match_threshold: float = Field(0.75, ge=0, le=1)
+    # How candidate agents are found before the LLM re-rank: "embedding" (similarity search) or "ontology" (OWL
+    # reasoner over capability classes; see app/ontology).
+    match_strategy: Literal["embedding", "ontology"] = "embedding"
     max_turns: int = Field(40, ge=1, description="Max LLM turns across all agents in one task")
     max_depth: int = Field(3, ge=0, description="Max delegation depth (0 = no delegation)")
     max_cost_usd: float = Field(2.0, ge=0)
@@ -139,6 +142,7 @@ class AgentIn(BaseModel):
     temperature: float | None = Field(None, ge=0, le=2)
     skills: list[SkillRef] = []
     tags: list[str] = []
+    capability_classes: list[str] = []  # ontology classes, e.g. ["Translation", "Localization"]
     change_note: str = ""
     runtime: Literal["local", "ax"] = "local"
     runtime_config: dict[str, Any] | None = None  # ax: {"cpu": "1", "memory": "1Gi"}
@@ -162,6 +166,7 @@ class AgentOut(BaseModel):
     temperature: float | None
     skills: list[AgentSkillOut]
     tags: list[str]
+    capability_classes: list[str] = []
     created_by: str
     parent_id: str | None
     usage_count: int

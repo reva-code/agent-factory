@@ -1,0 +1,20 @@
+{"id": "tr-fr-backpack", "requirement": "Translate this product description into French: \"Our lightweight hiking backpack keeps your gear dry in any weather and fits comfortably on long trails.\"", "tags": ["translate", "single-agent"], "meta": {"history_status": "completed"}}
+{"id": "tr-es-refund", "requirement": "Translate our refund policy into Spanish: \"You can return any item within 30 days for a full refund. Items must be unused and in their original packaging.\"", "tags": ["translate", "single-agent"], "meta": {"history_status": "completed"}}
+{"id": "tr-de-meeting", "requirement": "Translate into German: Good morning, team. The meeting starts at ten.", "tags": ["translate", "single-agent"], "meta": {"history_status": "completed"}}
+{"id": "tr-hi-morning", "requirement": "Translate into Hindi: Good morning, team.", "tags": ["translate", "single-agent"], "meta": {"history_status": "completed"}}
+{"id": "tr-hi-weekend", "requirement": "Translate into Hindi: Have a great weekend, team.", "tags": ["translate", "single-agent"], "meta": {"history_status": "completed"}}
+{"id": "code-java-reverse", "requirement": "write a code to reverse a string in java", "tags": ["code", "single-agent"], "meta": {"history_status": "completed"}}
+{"id": "code-sum-squares", "requirement": "Run Python to compute the sum of the squares of 1 to 10 and tell me the result.", "tags": ["code", "single-agent"], "meta": {"history_status": "completed"}}
+{"id": "code-palindrome", "requirement": "Write a Python function that checks whether a string is a palindrome, test it on 5 examples, and show the results.", "tags": ["code", "single-agent"], "meta": {"history_status": "completed"}}
+{"id": "short-rain", "requirement": "Write one sentence about rain.", "tags": ["short-writing", "single-agent"], "meta": {"history_status": "completed"}}
+{"id": "short-monsoon", "requirement": "Write one short sentence about monsoon rain in Mumbai.", "tags": ["short-writing", "single-agent"], "meta": {"history_status": "failed"}}
+{"id": "short-tea", "requirement": "Write one line about tea.", "tags": ["short-writing", "single-agent"], "meta": {"history_status": "failed"}}
+{"id": "poem-sea", "requirement": "Write a two-line poem about the sea.", "tags": ["poem", "single-agent"], "meta": {"history_status": "completed"}}
+{"id": "poem-mountains", "requirement": "Write a two-line poem about the mountains.", "tags": ["poem", "single-agent"], "meta": {"history_status": "completed"}}
+{"id": "poem-mother", "requirement": "write a poem on my mother", "tags": ["poem", "single-agent"], "meta": {"history_status": "failed,completed"}}
+{"id": "poem-river-es", "requirement": "write a poem in Spanish on river", "tags": ["poem", "single-agent"], "meta": {"history_status": "completed"}}
+{"id": "research-omnigent", "requirement": "research omnigent and then write a report on it", "tags": ["research", "multi-agent"], "meta": {"history_status": "completed"}}
+{"id": "email-onboarding", "requirement": "Draft a friendly onboarding email for new users of a budgeting app.", "tags": ["writing", "single-agent"], "meta": {"history_status": "completed"}}
+{"id": "plan-dinner-4", "requirement": "Prepare a dinner plan for four people under ₹1,500.", "tags": ["planning", "single-agent"], "meta": {"history_status": "completed,cancelled"}}
+{"id": "plan-dinner-chinese", "requirement": "prepare a chienise dinner plan for 5 people under 1500", "tags": ["planning", "single-agent"], "meta": {"history_status": "completed"}}
+{"id": "data-churn-50", "requirement": "Generate a sample CSV of 50 telecom customers (tenure, monthly bill, data usage, complaints, churned yes/no), then analyse what predicts churn and write a summary for management.", "tags": ["data", "multi-agent"], "meta": {"history_status": "completed"}}

@@ -240,7 +240,46 @@ With "Approve plan before executing" on, the Super Agent stops at `awaiting_appr
 * Responsive, with dark mode.
 * **Settings → Content guards**: enable/disable each guard, block or warn, request and/or answer, blocked terms, guard model, and a box to try the guards on any text.
 
+### Publishing agents to GitHub
+Set `AF_AGENT_REPO=owner/name` in `backend/.env` and every agent is published to that GitHub repository as a
+Claude Code plugin, so anyone with access can use it in their own Claude Code, without the Agent Factory:
+
+```
+/plugin marketplace add owner/name
+/plugin install data-analyst@name
+```
+
+Each agent becomes `plugins/<agent>/` with a Claude Code subagent (`agents/<agent>.md`: role, model, system prompt,
+and the Claude Code tools matching its skills), its skills as `SKILL.md` files, and its A2A `agent-card.json`. The
+card's `url` and `documentationUrl` are the agent's folder on GitHub, and the LiteLLM Proxy (AI hub) lists the same
+card, so the hub is a catalog pointing at GitHub. (The proxy forwards A2A calls to a card's `url`, so calling an agent
+through the hub doesn't work in this mode; call the backend's `/a2a/<agent id>` directly, whose live card keeps that
+address and links to GitHub in `documentationUrl`.) Every agent
+create/update/delete commits and pushes in the background (and the backend syncs on startup), using the GitHub CLI's
+login (`gh auth login`). The repo is generated, so edits made on GitHub are overwritten. Status: `GET /api/github`.
+
 ---
+
+## Capability ontology (OWL)
+
+`backend/app/ontology/agent_factory.ttl` is an OWL 2 DL ontology of the kinds of work agents do: 15 disjoint top-level
+domains (language work, writing, software, food, ...) with narrower classes under each. It also declares skills as
+individuals that `enables` capabilities, and the property chain `hasSkill o enables -> provides`. The **Ontology** page
+in the UI shows the class tree and what the reasoner infers about each agent. Downloads (Turtle or RDF/XML) contain the
+TBox plus every agent, ready to open in Protégé.
+
+- **Reasoner:** HermiT (or Pellet, `AF_ONTOLOGY_REASONER=pellet`) through owlready2, run with Java (`AF_JAVA_BIN`;
+  HermiT works on Java 21, the bundled Pellet needs Java 25+). The ABox is built from the database on demand and the
+  result is cached until an agent or the ontology changes (about 0.3 s per run).
+- **Closed world per agent:** each agent gets a closure axiom (`provides only <its capabilities>`), so universal
+  definitions such as `FoodSpecialist` can hold.
+- **Matching** (Settings → Matching → *Ontology reasoner*, `match_strategy: "ontology"`): the Super Agent tags each
+  subtask with capability classes; the reasoner shortlists agents that provide that class exactly, a narrower class, or
+  a broader one; the LLM re-ranks only that shortlist. If nobody qualifies, a new agent is designed. That agent gets
+  capability classes too, and any class it needs that the taxonomy lacks is saved to `data/ontology/learned.ttl`.
+  With no Java, no class, or an inconsistent ontology, matching falls back to embedding search. The default stays
+  `embedding` until the agent-selection eval shows the ontology does better.
+- **Existing agents** were given capability classes by `scripts/backfill_capabilities.py`; edit them on the agent form.
 
 ## API
 
@@ -262,6 +301,7 @@ With "Approve plan before executing" on, the Super Agent stops at `awaiting_appr
 | `GET` / `POST` | `/api/guards`, `/api/guards/check` | list guards / try them on text |
 | `GET` / `POST` | `/a2a/{agent_id}/.well-known/agent-card.json`, `/a2a/{agent_id}` | A2A agent card / JSON-RPC `message/send`, `tasks/get`, `tasks/cancel` |
 | `GET` / `POST` | `/api/proxy`, `/api/proxy/sync` | LiteLLM Proxy status / publish all skills, agents and keys now |
+| `GET` / `POST` | `/api/github`, `/api/github/sync` | GitHub agent repo status / publish all agents now |
 
 Interactive docs: `http://localhost:8000/docs`.
 

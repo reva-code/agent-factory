@@ -77,3 +77,22 @@ Step outputs:
 {outputs}
 
 Files in the task workspace: {files}"""
+
+ONTOLOGY_ANALYZE = """
+
+Capability taxonomy (OWL classes; indented classes are narrower kinds of their parent):
+{taxonomy}
+
+For every subtask also give `capability_classes`: the 1-2 taxonomy class names it needs, the most specific that fit. \
+Classify by the kind of work, not by words in the request: porting code between programming languages is \
+CodeTranslation, not Translation; teaching a language is LanguageTutoring. If nothing fits, use the closest broader \
+class."""
+
+ONTOLOGY_DESIGN = """
+
+Capability taxonomy (OWL classes; indented classes are narrower kinds of their parent):
+{taxonomy}
+
+The subtask was classified as: {required}. Give the new agent `capability_classes` from the taxonomy. Only when no \
+class describes its work, add it under `new_capabilities` (a CamelCase name and an existing parent class) and list \
+that name in `capability_classes` too."""
